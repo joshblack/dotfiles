@@ -1,0 +1,36 @@
+#!/bin/bash
+
+set -euo pipefail
+
+export PATH="${XDG_DATA_HOME:-$HOME/.local/share}/${NVIM_APPNAME:-nvim}/mason/bin:$PATH"
+
+case "${1:-}" in
+  typescript)
+    # Match nvim-lspconfig's tsc selection, skipping pre-LSP TypeScript.
+    for binary in ./node_modules/.bin/tsc tsc ./node_modules/.bin/tsgo tsgo; do
+      if ! command -v "$binary" > /dev/null 2>&1; then
+        continue
+      fi
+      if ! version=$("$binary" --version); then
+        continue
+      fi
+      if [[ "$version" =~ ^Version[[:space:]]+([0-9]+)\. ]] &&
+          (( BASH_REMATCH[1] >= 7 )); then
+        exec "$binary" --lsp --stdio
+      fi
+    done
+    echo "Copilot LSP: no TypeScript 7+ tsc or tsgo found in node_modules/.bin, Mason, or PATH." >&2
+    exit 1
+    ;;
+  rust)
+    if ! command -v rust-analyzer > /dev/null 2>&1; then
+      echo "Copilot LSP: rust-analyzer not found in Mason or PATH. Install it with :MasonInstall rust-analyzer or rustup component add rust-analyzer." >&2
+      exit 1
+    fi
+    exec rust-analyzer
+    ;;
+  *)
+    echo "Usage: bash ~/.copilot/lsp/start {typescript|rust}" >&2
+    exit 1
+    ;;
+esac

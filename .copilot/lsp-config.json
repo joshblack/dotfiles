@@ -1,0 +1,23 @@
+{
+  "lspServers": {
+    "typescript": {
+      "bash": "exec bash \"$HOME/.copilot/lsp/start\" typescript",
+      "fileExtensions": {
+        ".ts": "typescript",
+        ".tsx": "typescriptreact",
+        ".js": "javascript",
+        ".jsx": "javascriptreact",
+        ".mjs": "javascript",
+        ".cjs": "javascript",
+        ".mts": "typescript",
+        ".cts": "typescript"
+      }
+    },
+    "rust": {
+      "bash": "exec bash \"$HOME/.copilot/lsp/start\" rust",
+      "fileExtensions": {
+        ".rs": "rust"
+      }
+    }
+  }
+}
