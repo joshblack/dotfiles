@@ -3,6 +3,7 @@ import { setTimeout } from "node:timers/promises";
 const eventTypes = [
     "session.start",
     "session.resume",
+    "session.context_changed",
     "user.message",
     "assistant.turn_start",
     "tool.execution_start",
@@ -25,13 +26,16 @@ const eventTypes = [
     "session.shutdown",
 ];
 
-export async function monitorSession({ session, tracker, report, onError }) {
+export async function monitorSession({ session, tracker, report, onError, onContextChange }) {
     const controller = new AbortController();
     const { signal } = controller;
     let cursor;
     let hydrated = false;
     let caughtUp = false;
     let polling;
+    let contextRevision = 1;
+    let refreshedRevision = 0;
+    let contextRefresh;
 
     async function pause() {
         try {
@@ -64,6 +68,35 @@ export async function monitorSession({ session, tracker, report, onError }) {
         }
     }
 
+    function refreshContext() {
+        if (!onContextChange || contextRefresh || signal.aborted || !caughtUp ||
+            tracker.report() === "state=clear" || refreshedRevision === contextRevision) {
+            return;
+        }
+        const revision = contextRevision;
+        const isCurrent = () => !signal.aborted && caughtUp &&
+            tracker.report() !== "state=clear" && revision === contextRevision;
+        contextRefresh = (async () => {
+            let outcome;
+            try {
+                outcome = await onContextChange(isCurrent);
+            } catch (error) {
+                if (!signal.aborted) {
+                    onError(error);
+                }
+                outcome = false;
+            }
+            if (outcome !== false && isCurrent()) {
+                refreshedRevision = revision;
+            } else if (outcome === false && revision === contextRevision) {
+                await pause();
+            }
+        })().finally(() => {
+            contextRefresh = undefined;
+            refreshContext();
+        });
+    }
+
     try {
         while (!signal.aborted) {
             try {
@@ -80,8 +113,16 @@ export async function monitorSession({ session, tracker, report, onError }) {
                 caughtUp = !page.hasMore;
                 for (const event of page.events) {
                     tracker.handle(event);
+                    if (!event.agentId && [
+                        "session.start",
+                        "session.resume",
+                        "session.context_changed",
+                    ].includes(event.type)) {
+                        contextRevision += 1;
+                    }
                 }
                 if (caughtUp) {
+                    refreshContext();
                     report(tracker.report());
                     if (tracker.report() === "state=clear") {
                         break;
