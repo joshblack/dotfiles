@@ -119,6 +119,7 @@ return {
         filesystem_watchers = {
           ignore_dirs = {
             ".next",
+            ".turbo",
             "dist",
             "node_modules",
             "storybook-static",
