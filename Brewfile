@@ -5,8 +5,8 @@ brew "act"
 brew "tree"
 # Automate deployment, configuration, and upgrading
 brew "ansible"
-# Microsoft Azure CLI 2.0
-brew "azure-cli"
+# Dependency manager for AI agent configuration
+brew "apm"
 # Bourne-Again SHell, a UNIX command interpreter
 brew "bash"
 # Clone of cat(1) with syntax highlighting and Git integration
@@ -19,6 +19,8 @@ brew "cmake"
 brew "dbmate"
 # Simple, fast and user-friendly alternative to find
 brew "fd"
+# Play, record, convert, and stream select audio and video codecs
+brew "ffmpeg"
 # Command-line fuzzy finder written in Go
 brew "fzf"
 # GitHub command-line tool
@@ -95,11 +97,17 @@ brew "hashicorp/tap/nomad", trusted: true
 brew "hashicorp/tap/packer", trusted: true
 # Terraform
 brew "hashicorp/tap/terraform", trusted: true
+# Microsoft Azure CLI 2.0
+cask "azure-cli"
 # Virtual monitor for screen sharing
 cask "deskpad"
 # Collaborative team software
 cask "figma"
+# JetBrains Mono patched with Nerd Fonts developer icons
+cask "font-jetbrains-mono-nerd-font"
 # Terminal emulator that uses platform-native UI and GPU acceleration
 cask "ghostty"
 # Knowledge base that works on top of a local folder of plain text Markdown files
 cask "obsidian"
+# Open-source code editor
+cask "visual-studio-code"
