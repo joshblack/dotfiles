@@ -16,6 +16,7 @@ rust = { version = "latest", mr_boxington = true }
 "npm:pnpm" = "12.17.0"
 mr-boxington = "latest"
 "github:joshblack/query" = "0.3.0"
+tree-sitter = "latest"
 
 [settings]
 idiomatic_version_file_enable_tools = ["rust"]
