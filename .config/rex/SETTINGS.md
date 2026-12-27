@@ -38,12 +38,12 @@ the font setting.
 5. Read back the applied values where Rex exposes them. For the channel and
    automation level, run `rex -C CLIENT do client.update.status --json` and
    compare `channel` and `automation`. On the destination Mac, verify the saved
-   theme and typography preferences or check them in Rex Settings. Report
+   preferences using the keys below or check them in Rex Settings. Report
    which changes could not be verified.
 
 ## Capture settings
 
-Read the updater via `client.update.status`. For appearance and typography,
+Read the updater via `client.update.status`. For other settings,
 check Rex Settings or read the source Mac's preferences with
 `defaults read com.superlogical.rex KEY`. Rex 1.0.2 stores the appearance and
 theme IDs under `Workspace.appearance`, `Workspace.lightThemeID`, and
@@ -51,6 +51,10 @@ theme IDs under `Workspace.appearance`, `Workspace.lightThemeID`, and
 ligatures, and smoothing under `Workspace.terminalFontName`,
 `Workspace.terminalFontPointSize`, `Workspace.terminalCellHeightPercent`,
 `Workspace.terminalAllowsLigatures`, and `Workspace.terminalFontSmoothing`.
+It stores pane style, the sidebar toggle gesture, animation style, and Display
+P3 under `Workspace.paneDensity`, `Workspace.sidebarSwipe`,
+`Workspace.animationStyle`, and `Workspace.terminalUsesDisplayP3`, respectively.
+For Display P3, record `1` and `0` as JSON `true` and `false`.
 These keys are for readback only. Use client actions to apply changes.
 
 Rex 1.0.2 stores custom theme records as JSON data in `Workspace.customThemes`.

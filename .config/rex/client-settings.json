@@ -10,8 +10,20 @@
     "client.setting.interface.appearance.scheme": {
       "value": "dark"
     },
+    "client.setting.interface.panes.density": {
+      "value": "compact"
+    },
+    "client.setting.interface.window.sidebar_swipe": {
+      "value": "off"
+    },
+    "client.setting.interface.animation.style": {
+      "value": "off"
+    },
     "client.setting.themes.light.palette": {
       "value": "merino-light"
+    },
+    "client.setting.terminal.colors.display_p3": {
+      "value": true
     },
     "client.setting.terminal.typography.font": {
       "value": "JetBrainsMono Nerd Font Mono"
