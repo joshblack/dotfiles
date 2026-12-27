@@ -88,6 +88,10 @@ return {
       vim.lsp.config('tsc', {
         on_attach = on_attach,
         capabilities = capabilities,
+        init_options = {
+          -- Allow TypeScript's Content Mapping API to run project-defined mappers.
+          runExternalCode = true,
+        },
       })
       vim.lsp.enable('tsc')
 

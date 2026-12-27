@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "macos": {
+    "client.update.set_channel": {
+      "channel": "preview"
+    },
+    "client.update.set_automation": {
+      "level": "install"
+    },
+    "client.setting.interface.appearance.scheme": {
+      "value": "dark"
+    },
+    "client.setting.themes.light.palette": {
+      "value": "merino-light"
+    },
+    "client.setting.terminal.typography.font": {
+      "value": "JetBrainsMono Nerd Font Mono"
+    },
+    "client.setting.terminal.typography.size": {
+      "value": 20
+    },
+    "client.setting.terminal.typography.line_height": {
+      "value": 24
+    },
+    "client.setting.terminal.advanced_fonts.ligatures": {
+      "value": false
+    },
+    "client.setting.terminal.advanced_fonts.smoothing": {
+      "value": false
+    }
+  },
+  "macosThemeImports": {
+    "dark": {
+      "name": "TokyoNight",
+      "file": "themes/TokyoNight"
+    }
+  }
+}
