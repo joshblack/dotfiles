@@ -3,6 +3,7 @@ wrappers = { cargo = { command = "mbx", env = { MBX_CARGO_SHIM_MODE = "1" } } }
 [tools]
 "cargo:cargo-nextest" = "0.9.151"
 "aqua:github/copilot-cli" = "latest"
+pnpm = "12.31.0"
 "npm:@primer/mcp" = "latest"
 "npm:agent-browser" = "latest"
 "npm:corepack" = "latest"
@@ -13,15 +14,14 @@ node = "26"
 pi = "latest"
 python = "latest"
 rust = { version = "latest", mr_boxington = true }
-"npm:pnpm" = "12.17.0"
 mr-boxington = "latest"
 "github:joshblack/query" = "0.3.0"
 tree-sitter = "latest"
 
 [settings]
-idiomatic_version_file_enable_tools = ["rust"]
+idiomatic_version_file_enable_tools = ["rust", "pnpm"]
 
 [tool_alias]
 npm = "npm:npm"
-pnpm = "npm:pnpm"
+pnpm = "aqua:pnpm/pnpm"
 
