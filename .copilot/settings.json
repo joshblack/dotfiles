@@ -1,0 +1,7 @@
+{
+  "assistedApprovalShareFeedback": false,
+  "defaultPermissionMode": "assisted",
+  "model": "auto",
+  "autoTier": "hydrafusion",
+  "theme": "default"
+}

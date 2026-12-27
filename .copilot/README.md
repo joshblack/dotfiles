@@ -51,6 +51,20 @@ investigate startup errors. Project `.github/lsp.json` entries can override
 these user-level definitions; use `rootUri` there for projects rooted in a
 subdirectory of a monorepo.
 
+## User settings
+
+`settings.json` holds user settings (model, theme, permission mode, etc.) and
+is safe to track. Link it into `~/.copilot`:
+
+```bash
+ln -s ~/dotfiles/.copilot/settings.json ~/.copilot/settings.json
+```
+
+Changes made with `copilot config` or `/settings` write through the symlink.
+The CLI creates `settings.json.lock` beside the target, which is gitignored.
+Leave `config.json` (accounts, trusted folders) and `permissions-config.json`
+(per-path tool approvals) local; they are machine-specific state.
+
 ## Sharing with Neovim
 
 This reuses installed executables, not a running Neovim language-server
