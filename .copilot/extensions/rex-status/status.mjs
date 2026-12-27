@@ -3,11 +3,15 @@ export function createStatusTracker() {
     let permissionRevision = 0;
     const pending = new Map();
 
+    function reset() {
+        pending.clear();
+        state = "idle";
+        permissionRevision += 1;
+    }
+
     function handle(event) {
         if (!event.agentId && (event.type === "session.start" || event.type === "session.resume")) {
-            pending.clear();
-            state = "idle";
-            permissionRevision += 1;
+            reset();
             return;
         }
         if (state === "clear") {
@@ -27,7 +31,10 @@ export function createStatusTracker() {
                 break;
 
             case "tool.execution_start":
-                state = "working";
+                if (!event.agentId && state !== "working") {
+                    state = "working";
+                    permissionRevision += 1;
+                }
                 break;
 
             case "permission.requested":
@@ -41,9 +48,10 @@ export function createStatusTracker() {
                     break;
                 }
                 pending.set(`${family}:${data.requestId}`, {
-                    kind: ["permission", "mcp", "exit_plan_mode", "auto_mode_switch"].includes(family)
-                        ? "permission"
-                        : "question",
+                    kind: family === "mcp" ? "auth"
+                        : ["permission", "exit_plan_mode", "auto_mode_switch"].includes(family)
+                            ? "permission"
+                            : "question",
                     agentId: event.agentId,
                 });
                 if (family === "permission") {
@@ -75,14 +83,25 @@ export function createStatusTracker() {
                     break;
                 }
                 pending.clear();
-                state = "done";
+                state = "cancelled";
+                break;
+
+            case "session.error":
+                if (!event.agentId && state !== "cancelled") {
+                    permissionRevision += 1;
+                    state = "error";
+                }
                 break;
 
             case "session.idle":
                 if (!event.agentId) {
                     permissionRevision += 1;
                     pending.clear();
-                    state = "done";
+                    if (data.aborted) {
+                        state = "cancelled";
+                    } else if (state === "working") {
+                        state = "done";
+                    }
                 }
                 break;
 
@@ -96,8 +115,16 @@ export function createStatusTracker() {
         }
     }
 
+    function reconcileActivity({ hasActiveWork }) {
+        if (state === "idle" && hasActiveWork) {
+            state = "working";
+        } else if (state === "working" && hasActiveWork === false) {
+            state = "idle";
+        }
+    }
+
     function reconcilePermissions(requests, revision = permissionRevision) {
-        if (state === "clear" || state === "done" || revision !== permissionRevision) {
+        if (["clear", "done", "cancelled", "error"].includes(state) || revision !== permissionRevision) {
             return;
         }
 
@@ -124,19 +151,21 @@ export function createStatusTracker() {
             return "state=clear";
         }
 
-        for (const request of pending.values()) {
-            if (request.kind === "permission") {
-                return "state=blocked:kind=permission:app=copilot";
+        const kinds = new Set(Array.from(pending.values(), (request) => {
+            return request.kind;
+        }));
+        for (const kind of ["permission", "auth", "question"]) {
+            if (kinds.has(kind)) {
+                return `state=blocked:kind=${kind}:app=copilot`;
             }
         }
-        if (pending.size > 0) {
-            return "state=blocked:kind=question:app=copilot";
-        }
-        return `state=${state}:app=copilot`;
+        return `state=${state === "cancelled" ? "idle" : state}:app=copilot`;
     }
 
     return {
         handle,
+        reset,
+        reconcileActivity,
         reconcilePermissions,
         report,
         get permissionRevision() {

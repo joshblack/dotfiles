@@ -22,6 +22,7 @@ const eventTypes = [
     "session_limits_exhausted.requested",
     "session_limits_exhausted.completed",
     "abort",
+    "session.error",
     "session.idle",
     "session.shutdown",
 ];
@@ -32,6 +33,7 @@ export async function monitorSession({ session, tracker, report, onError, onCont
     let cursor;
     let hydrated = false;
     let caughtUp = false;
+    let needsActivity = true;
     let polling;
     let contextRevision = 1;
     let refreshedRevision = 0;
@@ -110,9 +112,16 @@ export async function monitorSession({ session, tracker, report, onError, onCont
                     waitMs: hydrated ? 30000 : 0,
                 });
                 cursor = page.cursor;
-                caughtUp = !page.hasMore;
+                if (page.cursorStatus === "expired") {
+                    tracker.reset();
+                    contextRevision += 1;
+                    needsActivity = true;
+                }
                 for (const event of page.events) {
                     tracker.handle(event);
+                    if (!event.agentId && event.type === "session.resume") {
+                        needsActivity = true;
+                    }
                     if (!event.agentId && [
                         "session.start",
                         "session.resume",
@@ -121,6 +130,17 @@ export async function monitorSession({ session, tracker, report, onError, onCont
                         contextRevision += 1;
                     }
                 }
+                if (!page.hasMore && needsActivity && tracker.report() !== "state=clear" &&
+                    session.rpc.metadata?.activity) {
+                    caughtUp = false;
+                    try {
+                        tracker.reconcileActivity(await session.rpc.metadata.activity());
+                        needsActivity = false;
+                    } catch (error) {
+                        onError(error);
+                    }
+                }
+                caughtUp = !page.hasMore;
                 if (caughtUp) {
                     refreshContext();
                     report(tracker.report());
@@ -133,6 +153,8 @@ export async function monitorSession({ session, tracker, report, onError, onCont
                     }
                 }
             } catch (error) {
+                caughtUp = false;
+                needsActivity = true;
                 onError(error);
                 await pause();
             }

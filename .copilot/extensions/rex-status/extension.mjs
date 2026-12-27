@@ -4,7 +4,7 @@ import { monitorSession } from "./monitor.mjs";
 import { createResumeReporter, refreshResumeContext } from "./resume.mjs";
 import { createStatusTracker } from "./status.mjs";
 
-if (process.env.REX_SESSION && process.env.REX_BLOCK) {
+if (process.env.REX_BLOCK) {
     const terminal = openSync("/dev/tty", "w");
     const tracker = createStatusTracker();
     let lastReport = "";

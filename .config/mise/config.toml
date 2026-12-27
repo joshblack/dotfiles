@@ -2,7 +2,7 @@ wrappers = { cargo = { command = "mbx", env = { MBX_CARGO_SHIM_MODE = "1" } } }
 
 [tools]
 "cargo:cargo-nextest" = "0.9.151"
-"npm:@github/copilot" = "latest"
+"aqua:github/copilot-cli" = "latest"
 "npm:@primer/mcp" = "latest"
 "npm:agent-browser" = "latest"
 "npm:corepack" = "latest"

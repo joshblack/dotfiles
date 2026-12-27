@@ -18,7 +18,7 @@ test("recovers missed attention prompts and responses without live notifications
     const prompts = [
         ["user_input.requested", "user_input.completed", "question"],
         ["elicitation.requested", "elicitation.completed", "question"],
-        ["mcp.oauth_required", "mcp.oauth_completed", "permission"],
+        ["mcp.oauth_required", "mcp.oauth_completed", "auth"],
         ["exit_plan_mode.requested", "exit_plan_mode.completed", "permission"],
         ["auto_mode_switch.requested", "auto_mode_switch.completed", "permission"],
         ["session_limits_exhausted.requested", "session_limits_exhausted.completed", "question"],
@@ -80,6 +80,88 @@ test("recovers missed attention prompts and responses without live notifications
             "state=clear",
         ], requested);
     }
+});
+
+test("replay cannot report historical work when the resumed runtime is idle", async () => {
+    for (const hasActiveWork of [false, true]) {
+        const reports = [];
+        let reads = 0;
+        await monitorSession({
+            session: {
+                rpc: {
+                    eventLog: {
+                        async read() {
+                            return {
+                                events: reads++ === 0
+                                    ? [
+                                        event("session.resume"),
+                                        ...(!hasActiveWork ? [event("assistant.turn_start")] : []),
+                                    ]
+                                    : [event("session.shutdown")],
+                                hasMore: false,
+                            };
+                        },
+                    },
+                    metadata: {
+                        async activity() {
+                            return { hasActiveWork };
+                        },
+                    },
+                    permissions: {
+                        async pendingRequests() {
+                            return { items: [] };
+                        },
+                    },
+                },
+            },
+            tracker: createStatusTracker(),
+            report(value) {
+                reports.push(value);
+            },
+            onError(error) {
+                throw error;
+            },
+        });
+        assert.equal(reports[0], `state=${hasActiveWork ? "working" : "idle"}:app=copilot`);
+        assert.equal(reports.at(-1), "state=clear");
+    }
+});
+
+test("an expired replay cursor drops prompts from the replaced history", async () => {
+    const reports = [];
+    const batches = [
+        { events: [event("user_input.requested", "old")], cursor: "old" },
+        { events: [], cursor: "new", cursorStatus: "expired" },
+        { events: [event("session.shutdown")], cursor: "shutdown" },
+    ];
+    await monitorSession({
+        session: {
+            rpc: {
+                eventLog: {
+                    async read() {
+                        return { ...batches.shift(), hasMore: false };
+                    },
+                },
+                permissions: {
+                    async pendingRequests() {
+                        return { items: [] };
+                    },
+                },
+            },
+        },
+        tracker: createStatusTracker(),
+        report(value) {
+            reports.push(value);
+        },
+        onError(error) {
+            throw error;
+        },
+    });
+    assert.deepEqual([...new Set(reports)], [
+        "state=blocked:kind=question:app=copilot",
+        "state=idle:app=copilot",
+        "state=clear",
+    ]);
 });
 
 test("unrelated subagent activity does not discard an in-flight permission snapshot", async () => {

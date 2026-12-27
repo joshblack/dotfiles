@@ -190,18 +190,41 @@ test("aborting a subagent removes only that agent's pending requests", () => {
     assert.equal(tracker.report(), "state=working:app=copilot");
 });
 
-test("cancellation and session idle clear requests left behind by interrupted tools", () => {
-    for (const type of ["abort", "session.idle"]) {
+test("cancellation clears requests and stays idle through the following idle event", () => {
+    for (const cancellation of [event("abort"), event("session.idle", { aborted: true })]) {
         const tracker = createStatusTracker();
 
+        tracker.handle(event("assistant.turn_start"));
         tracker.handle(event("permission.requested", {
             requestId: "interrupted",
         }));
-        tracker.handle(event(type));
-        assert.equal(tracker.report(), "state=done:app=copilot");
+        tracker.handle(cancellation);
+        tracker.reconcileActivity({ hasActiveWork: true });
+        tracker.handle(event("session.idle"));
+        assert.equal(tracker.report(), "state=idle:app=copilot");
         tracker.handle(event("assistant.turn_start"));
         assert.equal(tracker.report(), "state=working:app=copilot");
     }
+});
+
+test("quiescence without new work stays idle after a resume", () => {
+    const tracker = createStatusTracker();
+    tracker.handle(event("session.resume"));
+    tracker.handle(event("session.idle"));
+    assert.equal(tracker.report(), "state=idle:app=copilot");
+});
+
+test("only a main-session failure becomes error and quiescence preserves it", () => {
+    const tracker = createStatusTracker();
+    tracker.handle(event("assistant.turn_start"));
+    tracker.handle(event("session.error", {}, "child"));
+    assert.equal(tracker.report(), "state=working:app=copilot");
+
+    tracker.handle(event("session.error"));
+    tracker.handle(event("session.idle"));
+    assert.equal(tracker.report(), "state=error:app=copilot");
+    tracker.handle(event("user.message"));
+    assert.equal(tracker.report(), "state=working:app=copilot");
 });
 
 test("shutdown clears the status and a replacement tracker starts idle", () => {
@@ -272,7 +295,7 @@ test("reconciliation cannot resurrect approvals after cancellation or shutdown",
 
 test("tracks sign-in, plan, mode-switch, and usage-limit prompts independently", () => {
     const prompts = [
-        ["mcp.oauth_required", "mcp.oauth_completed", "permission"],
+        ["mcp.oauth_required", "mcp.oauth_completed", "auth"],
         ["exit_plan_mode.requested", "exit_plan_mode.completed", "permission"],
         ["auto_mode_switch.requested", "auto_mode_switch.completed", "permission"],
         ["session_limits_exhausted.requested", "session_limits_exhausted.completed", "question"],
